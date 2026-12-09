@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarifs &amp; Réservation — Rasford Barber</title>
+<meta name="description" content="Consultez nos tarifs et réservez votre créneau chez Rasford Barber. Recevez votre ticket de réservation instantanément.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+
+<header class="site-header">
+  <div class="pole-stripe"></div>
+  <nav class="container nav">
+    <a href="index.html" class="brand">
+      <span class="pole-mark" aria-hidden="true"></span>
+      <span class="brand-word">RASFORD <span>BARBER</span></span>
+    </a>
+    <ul class="nav-links" data-nav-links>
+      <li><a href="index.html">Accueil</a></li>
+      <li><a href="service.html">Services</a></li>
+      <li><a href="reservation.html" aria-current="page">Tarifs &amp; Réservation</a></li>
+      <li><a href="contact.html">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-toggle" data-theme-toggle aria-label="Basculer le mode sombre / clair" aria-pressed="false"></button>
+      <a href="reservation.html" class="btn btn-primary nav-cta">Réserver</a>
+      <button class="nav-burger" data-nav-burger aria-label="Menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" style="padding-bottom:32px;">
+    <div class="container">
+      <div class="eyebrow reveal in">Tarifs &amp; réservation</div>
+      <h1 class="reveal in" style="font-size:clamp(2.4rem,5vw,4rem);">Réservez <em>votre créneau.</em></h1>
+      <p class="hero-lede reveal in">Choisissez votre prestation, votre date et votre heure. Vous recevez votre ticket de réservation instantanément.</p>
+    </div>
+  </section>
+
+  <section style="padding-top:0;">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>Nos tarifs</h2>
+        <p>Prix et durées indicatives par prestation.</p>
+      </div>
+      <div class="card reveal" style="padding:0;overflow:hidden;">
+        <table class="price-table">
+          <thead>
+            <tr><th>Prestation</th><th>Durée</th><th style="text-align:right;">Tarif</th></tr>
+          </thead>
+          <tbody data-price-table>
+            <!-- généré par js/reservation.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-alt">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>Réserver un créneau</h2>
+        <p>Remplissez le formulaire ci-dessous, votre ticket apparaît instantanément.</p>
+      </div>
+
+      <div class="booking-wrap">
+        <form class="form-card reveal" data-booking-form novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="full-name">Nom complet</label>
+              <input type="text" id="full-name" name="full-name" placeholder="Ex : Karim Diallo" required>
+            </div>
+            <div class="field">
+              <label for="phone">Téléphone</label>
+              <input type="tel" id="phone" name="phone" placeholder="Ex : +221 78 368 39 61" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="service">Prestation</label>
+            <select id="service" name="service" data-service-select required></select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="date">Date</label>
+              <input type="date" id="date" name="date" data-date-input required>
+            </div>
+            <div class="field">
+              <label for="time">Heure</label>
+              <input type="time" id="time" name="time" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notes">Note pour le barbier (facultatif)</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="Précisions, coiffeur préféré, allergie..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">Confirmer la réservation</button>
+          <p class="form-note">Un ticket sera généré immédiatement. Le salon vous contactera pour confirmer le créneau.</p>
+        </form>
+
+        <div>
+          <div class="reveal" data-ticket-placeholder>
+            <div class="card" style="text-align:center;padding:56px 28px;">
+              <div style="font-size:2rem;margin-bottom:10px;">🎟️</div>
+              <h3 style="margin-bottom:6px;">Votre ticket apparaîtra ici</h3>
+              <p style="color:var(--text-muted);margin:0;">Complétez le formulaire pour générer votre ticket de réservation.</p>
+            </div>
+          </div>
+          <div data-ticket-panel></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="pole-stripe"></div>
+  <div class="container footer-main">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="pole-mark" aria-hidden="true"></span>
+        <span class="brand-word">RASFORD <span>BARBER</span></span>
+      </a>
+      <p>Coupe, dégradé, barbe et soin — un savoir-faire de quartier, une expérience soignée.</p>
+      <div class="footer-socials">
+        <a href="https://instagram.com/rashford_barber_" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
+        <a href="https://tiktok.com/@matarrashfordcut.10" target="_blank" rel="noopener" aria-label="TikTok">TT</a>
+        <a href="https://facebook.com/rasfordbarber" target="_blank" rel="noopener" aria-label="Facebook">FB</a>
+        <a href="https://wa.me/221783683961" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h5>Navigation</h5>
+      <a href="index.html">Accueil</a>
+      <a href="service.html">Services</a>
+      <a href="reservation.html">Tarifs &amp; Réservation</a>
+      <a href="contact.html">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h5>Contact</h5>
+      <a href="tel:+221783683961">+221 78 368 39 61</a>
+      <a href="mailto:contact@rasfordbarber.com">contact@rasfordbarber.com</a>
+      <a href="https://www.google.com/maps?q=Tivaouane+Peulh,+proche+Apix,+S%C3%A9n%C3%A9gal" target="_blank" rel="noopener">Tivaouane Peulh, proche Apix, Sénégal</a>
+    </div>
+  </div>
+  <div class="footer-bottom container">
+    <p>&copy; <span data-year></span> Rasford Barber. Tous droits réservés.</p>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
