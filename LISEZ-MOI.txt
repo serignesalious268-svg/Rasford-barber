@@ -1,0 +1,24 @@
+RASFORD BARBER - DOSSIER COMPLET
+================================
+
+rasford-barber.html
+  Le site complet en UN seul fichier (design, images, logos, horaires animes,
+  systeme de tickets). C'est la version publiee sur claude.ai.
+
+sources/
+  app.js              Tout le code JavaScript (tickets, horaires, theme, menu, contact)
+  parts/booking.html  Bloc "Prendre un ticket" (formulaire + ticket + espace salon)
+  parts/contact.html  Page Contact (logos, horaires, localisation)
+  build.py            Script qui assemble le site a partir des sources
+  original/           Votre ancien site (HTML/CSS/JS/images) tel que recu
+
+A SAVOIR
+- Les tickets numerotes (1, 2, 3...) partages entre tous les clients utilisent la base
+  de donnees de la plateforme claude.ai. Si vous ouvrez rasford-barber.html ailleurs
+  (hebergeur classique), le site s'affiche mais les tickets ne seront pas disponibles.
+- Pour un hebergement personnel (rasfordbarber.com), il faut brancher une base de donnees
+  (Firebase ou Supabase) a la place : demandez-moi cette version.
+- Les horaires (9h-20h) sont des exemples : modifiez HOURS en haut de app.js.
+- Prix et prestations : tableau SERVICES en haut de app.js.
+- Lien Wave : variable WAVE_LINK en haut de app.js (laisser vide tant que non obtenu).
+- Numeros : 76 489 61 01 (WhatsApp) et 78 368 39 61.

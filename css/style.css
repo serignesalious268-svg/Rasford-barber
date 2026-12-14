@@ -4,7 +4,7 @@
    stripe used as divider, underline and loading accent throughout.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap');
+
 
 :root{
   --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
@@ -352,3 +352,43 @@ footer{ background:var(--bg-alt); padding-top:0; }
   .stats{ grid-template-columns:repeat(2,1fr); }
   .field-row{ grid-template-columns:1fr; }
 }
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}.site-header{top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+.view[hidden]{display:none}.card img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:12px;margin-bottom:14px;display:block;background:var(--card)}
+.q{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.q b{font-family:var(--font-display);font-size:1.4rem;color:var(--gold);min-width:56px}.q .grow{flex:1;min-width:160px}.q small{color:var(--text-muted)}
+.q button{font:inherit;font-size:.8rem;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}.q button:hover{border-color:var(--gold);color:var(--gold)}
+.payopt{display:flex!important;gap:8px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 14px;text-transform:none!important;letter-spacing:0!important;cursor:pointer}.payopt input{width:auto!important}
+
+.ic svg,.footer-socials svg{width:20px;height:20px;fill:currentColor}
+.ic{color:#fff!important;animation:icfloat 3.2s ease-in-out infinite}.ic-wa{background:#25D366!important}.ic-ig{background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7)!important}.ic-tt{background:#010101!important;box-shadow:2px 2px 0 #fe2c55,-2px -2px 0 #25f4ee}.ic-tel{background:linear-gradient(135deg,var(--crimson),var(--gold))!important}
+.contact-card:nth-child(2) .ic{animation-delay:.4s}.contact-card:nth-child(3) .ic{animation-delay:.8s}.contact-card:nth-child(4) .ic{animation-delay:1.2s}
+.contact-card:hover .ic{animation:icpop .6s ease}
+@keyframes icfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes icpop{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(-10deg)}100%{transform:scale(1)}}
+.footer-socials a{color:#fff!important;border:0!important;position:relative;transition:transform .25s}.footer-socials a:hover{transform:translateY(-4px) scale(1.12)}
+.footer-socials a::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ring 2.6s ease-out infinite}
+.footer-socials a:nth-child(2)::after{animation-delay:.6s}.footer-socials a:nth-child(3)::after{animation-delay:1.2s}
+@keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.7);opacity:0}}
+.footer-socials a[aria-label=Instagram]{background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7)}.footer-socials a[aria-label=TikTok]{background:#010101;box-shadow:2px 2px 0 #fe2c55,-2px -2px 0 #25f4ee}.footer-socials a[aria-label=WhatsApp]{background:#25D366}
+.hstatus{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:.9rem;padding:8px 14px;border-radius:99px;margin-bottom:12px}
+.hstatus::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite}
+.hstatus.open{color:#4cc27f;background:color-mix(in srgb,#2e7d32 22%,transparent)}.hstatus.closed{color:#ff9aa8;background:color-mix(in srgb,var(--crimson) 20%,transparent)}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:.35}}
+.hrow{display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;border:1px solid transparent;opacity:0;animation:hin .6s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes hin{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+.hrow.today{background:color-mix(in srgb,var(--gold) 14%,transparent);border-color:var(--gold);font-weight:700;animation:hin .6s cubic-bezier(.2,.7,.2,1) forwards,glow 2.4s ease-in-out 1s infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 18px color-mix(in srgb,var(--gold) 45%,transparent)}}
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:8px;animation:pulse 1.4s ease-in-out infinite}
+.tkimg{margin-top:18px}.tkimg img{width:100%;max-width:360px;display:block;margin:0 auto 14px;border-radius:14px;height:auto;border:1px solid var(--border);animation:hin .7s ease both}
+
+/* Sécurité : le contenu s'affiche toujours, même si le JavaScript ne se charge pas */
+@keyframes revealfallback{to{opacity:1;transform:none}}
+.reveal{animation:revealfallback .6s ease 1.5s forwards}
+.reveal.in{animation:none}
+
+.callbanner{margin:12px 0;padding:14px 16px;border-radius:12px;background:linear-gradient(90deg,var(--gold),#e6c585);color:#16120b;font-weight:700;text-align:center;animation:callpulse 1.2s ease-in-out infinite}
+.callbanner.soft{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold);animation:none;border:1px solid var(--gold)}
+@keyframes callpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.q.now{background:color-mix(in srgb,var(--gold) 12%,transparent);border-radius:10px;padding-left:10px;padding-right:10px}
+.qa{font-size:.8rem;padding:7px 12px;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none}.qa:hover{border-color:var(--gold);color:var(--gold)}

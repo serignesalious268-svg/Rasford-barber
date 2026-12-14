@@ -1,337 +1,186 @@
-/* ==========================================================================
-   RASFORD BARBER — main.js
-   Dark/Light mode, menu mobile, compteurs animés, révélation au scroll
-   ========================================================================== */
 
-(function () {
-  "use strict";
+/* ===== A REMPLIR : configuration Firebase (Console Firebase > Paramètres du projet > Vos applications) ===== */
+const firebaseConfig={
+  apiKey:"AIzaSyCDpaDYbtgzvHfEDVdAuR3wcYsxF0qsQc8",
+  authDomain:"rasford-barber.firebaseapp.com",
+  projectId:"rasford-barber",
+  storageBucket:"rasford-barber.firebasestorage.app",
+  messagingSenderId:"745814867677",
+  appId:"1:745814867677:web:8e4755543f731af262a534"
+};
+/* Email du compte "salon" créé dans Firebase Authentication (doit être identique dans firestore.rules) */
+const ADMIN_EMAIL="serignesaliou.268@gmail.com";
+/* ========================================================================================================= */
 
-  /* ---------- Thème sombre / clair ---------- */
-  const root = document.documentElement;
-  const THEME_KEY = "rasford-theme";
-  const toggleBtn = document.querySelector("[data-theme-toggle]");
+(function(){
+var WAVE_LINK="";
+var SERVICES=[["coupe-classique","Coupe classique",2000,30],["coupe-degrade","Coupe dégradée / fade",2500,40],["taille-barbe","Taille de barbe",1500,20],["coupe-barbe","Coupe + Barbe",3500,55],["soin-visage","Soin du visage",2000,25],["coloration","Coloration",3000,45]];
+var HOURS=[["Lundi",9,20],["Mardi",9,20],["Mercredi",9,20],["Jeudi",9,20],["Vendredi",9,20],["Samedi",9,21],["Dimanche",9,20]];
+function hh(n){return String(n).padStart(2,"0")+":00"}
+/* Dakar = UTC (pas de changement d'heure) */
+function hoursStatus(){var d=new Date(),i=(d.getUTCDay()+6)%7,h=d.getUTCHours()+d.getUTCMinutes()/60,t=HOURS[i];
+ if(h>=t[1]&&h<t[2])return["open","Ouvert maintenant · ferme à "+hh(t[2])];
+ if(h<t[1])return["closed","Fermé · ouvre à "+hh(t[1])];
+ return["closed","Fermé · ouvre demain à "+hh(HOURS[(i+1)%7][1])]}
+function updHours(){var s=hoursStatus();document.querySelectorAll("[data-hstatus]").forEach(function(e){e.className="hstatus "+s[0];e.textContent=s[1]})}
+function drawHours(){var i=(new Date().getUTCDay()+6)%7,rows=HOURS.map(function(t,k){return '<div class="hrow'+(k===i?' today':'')+'" style="animation-delay:'+(k*90)+'ms"><span>'+(k===i?'<i class="pdot"></i>':'')+t[0]+'</span><span>'+hh(t[1])+' – '+hh(t[2])+'</span></div>'}).join("");
+ document.querySelectorAll("[data-hours]").forEach(function(e){e.innerHTML='<div class="hstatus" data-hstatus></div>'+rows});updHours()}
+var $=function(i){return document.getElementById(i)};var $$=function(i){return $(i)||{style:{},classList:{add(){},remove(){}}}};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return n.toLocaleString("fr-FR")+" FCFA"}
+function pad(n){return String(n).padStart(3,"0")}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var root=document.documentElement;
+function theme(t){root.setAttribute("data-theme",t);var b=document.querySelector("[data-theme-toggle]");if(b)b.setAttribute("aria-pressed",t==="light")}
+var st=null;try{st=localStorage.getItem("rasford-theme")}catch(e){}
+theme(st||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));
+document.querySelector("[data-theme-toggle]").onclick=function(){var n=root.getAttribute("data-theme")==="light"?"dark":"light";theme(n);try{localStorage.setItem("rasford-theme",n)}catch(e){}};
+var nl=document.querySelector("[data-nav-links]"),bg=document.querySelector("[data-nav-burger]");
+bg.onclick=function(){bg.setAttribute("aria-expanded",nl.classList.toggle("open"))};
+document.querySelectorAll("[data-year]").forEach(function(e){e.textContent=new Date().getFullYear()});
+drawHours();setInterval(updHours,60000);
+(document.querySelector("[data-price-table]")||{}).innerHTML=SERVICES.map(function(s){return '<tr><td>'+s[1]+'</td><td>'+s[3]+' min</td><td class="amount">'+fmt(s[2])+'</td></tr>'}).join("");
+($("fSvc")||{}).innerHTML='<option value="" disabled selected>Choisissez une prestation</option>'+SERVICES.map(function(s,i){return '<option value="'+i+'">'+s[1]+' — '+fmt(s[2])+' ('+s[3]+' min)</option>'}).join("");
+if(WAVE_LINK&&$("payBox"))$("payBox").style.display="";
 
-  function applyTheme(theme) {
-    root.setAttribute("data-theme", theme);
-    if (toggleBtn) toggleBtn.setAttribute("aria-pressed", theme === "light");
+function counters(v){v.querySelectorAll("[data-count]").forEach(function(el){if(el.dataset.done)return;el.dataset.done=1;var t=parseFloat(el.dataset.count),d=+(el.dataset.decimals||0),s=el.dataset.suffix||"",t0=performance.now();(function tick(n){var p=Math.min((n-t0)/1400,1);el.textContent=(t*(1-Math.pow(1-p,3))).toFixed(d)+s;if(p<1)requestAnimationFrame(tick)})(t0)})}
+if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}})},{threshold:.1});document.querySelectorAll(".reveal").forEach(function(r){io.observe(r)})}else document.querySelectorAll(".reveal").forEach(function(r){r.classList.add("in")});
+counters(document);
+
+/* formulaire de contact -> WhatsApp */
+if($("cForm"))$("cForm").onsubmit=function(e){e.preventDefault();var n=$("cName").value.trim(),m=$("cMsg").value.trim(),o=$("cOut");
+  if(!n||!m){o.className="form-msg err";o.textContent="Merci de remplir votre nom et votre message.";return}
+  window.open("https://wa.me/221764896101?text="+encodeURIComponent("Bonjour, je suis "+n+". "+m),"_blank","noopener");
+  o.className="form-msg ok";o.textContent="WhatsApp s'ouvre : appuyez sur Envoyer pour transmettre le message."};
+
+/* tickets (page réservation uniquement) */
+if($("bForm")||$$("adForm")){
+var initializeApp,getFirestore,collection,doc,onSnapshot,runTransaction,updateDoc,serverTimestamp,getAuth,signInAnonymously,onAuthStateChanged,signInWithEmailAndPassword,signOut;
+var db=null,auth=null,uid=null,isOwner=false,tickets=[],rawQ=[],admData={},MYL=[],busy=false,unsubAdm=null;
+try{MYL=JSON.parse(localStorage.getItem("rb_mine_list")||"[]");if(!Array.isArray(MYL))MYL=[];var old=JSON.parse(localStorage.getItem("rb_mine")||"null");if(old&&old.number&&!MYL.some(function(m){return m.number===old.number}))MYL.push(old)}catch(e){MYL=[]}
+var ST={waiting:"En attente",serving:"C'est votre tour",done:"Terminé",cancelled:"Annulé"};
+var PAY={place:"Paiement sur place",wave:"Wave — à confirmer",wave_ok:"Wave payé ✔"};
+var TK={},lastSt={},qReady=false,seenN=null;
+function waNum(p){var d=String(p||"").replace(/\D/g,"");if(d.length===9)d="221"+d;return d}
+function beep(n){try{var C=window.AudioContext||window.webkitAudioContext,c=new C(),k=0;(function b(){if(k++>=(n||3))return;var o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime);o.start();o.stop(c.currentTime+.25);setTimeout(b,400)})()}catch(e){}}
+function notifyTurn(t){try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,800])}catch(e){}beep(4);try{document.title="🔔 C'est votre tour ! — Rasford Barber"}catch(e){}}
+function imgBlock(t){var k=TK[t.number];if(!k||!k.url)return'<p class="form-note" style="text-align:center">Préparation de votre ticket à enregistrer…</p>';
+ return'<div class="tkimg"><img alt="Ticket N° '+t.number+'" src="'+k.url+'"><p class="form-note">Enregistrez ce ticket sur votre téléphone pour le présenter au salon (appui long sur l\'image, ou bouton ci-dessous).</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" data-act="save" data-n="'+t.number+'">⬇ Enregistrer mon ticket</button><button class="btn btn-ghost" type="button" data-act="share" data-n="'+t.number+'" style="display:none">Partager</button></div><div class="form-msg" id="tkMsg'+t.number+'"></div></div>'}
+async function makeTicket(t){TK[t.number]={};
+ try{await document.fonts.load('60px "Bebas Neue"')}catch(e){}
+ var W=720,H=1060,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
+ var D='"Bebas Neue",Impact,sans-serif',B='"Work Sans",Arial,sans-serif';
+ function tx(s,x,y,f,col,al){g.font=f;g.fillStyle=col;g.textAlign=al||"left";g.fillText(s,x,y)}
+ g.fillStyle="#14100f";g.fillRect(0,0,W,H);
+ var gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#b3263f");gr.addColorStop(1,"#c9a35f");g.fillStyle=gr;g.fillRect(0,0,W,22);
+ g.strokeStyle="#c9a35f";g.lineWidth=3;g.setLineDash([14,10]);g.strokeRect(26,48,W-52,H-74);g.setLineDash([]);
+ tx("RASFORD BARBER",W/2,134,"70px "+D,"#c9a35f","center");
+ tx("TICKET DE RÉSERVATION",W/2,176,"600 22px "+B,"#a99f90","center");
+ tx("VOTRE NUMÉRO",W/2,268,"34px "+D,"#a99f90","center");
+ tx("N° "+t.number,W/2,450,(t.number>99?"190px ":"230px ")+D,"#f3ecdf","center");
+ var d=new Date(t.created||Date.now()),ds=d.toLocaleDateString("fr-FR",{timeZone:"Africa/Dakar",day:"numeric",month:"long",year:"numeric"}),ts=d.toLocaleTimeString("fr-FR",{timeZone:"Africa/Dakar",hour:"2-digit",minute:"2-digit"});
+ var rows=[["Client",t.name],["Prestation",t.service],["Durée",t.duration+" min"],["Date",ds+" · "+ts],["Paiement",PAY[t.pay]||""]],y=540;
+ g.strokeStyle="#3a312c";g.lineWidth=2;
+ rows.forEach(function(r,i){g.beginPath();g.moveTo(60,y-42);g.lineTo(W-60,y-42);g.stroke();tx(r[0],60,y,"500 24px "+B,"#a99f90");var v=String(r[1]);if(v.length>26)v=v.slice(0,25)+"…";tx(v,W-60,y,"600 26px "+B,"#f3ecdf","right");y+=70});
+ tx("Présentez ce ticket à votre arrivée.",W/2,y+34,"500 22px "+B,"#a99f90","center");
+ tx("Apix, Tivaouane Peulh · +221 76 489 61 01",W/2,y+72,"500 20px "+B,"#c9a35f","center");
+ var blob=await new Promise(function(r){c.toBlob(r,"image/png")});
+ var f=null;try{f=new File([blob],"ticket-rasford-"+t.number+".png",{type:"image/png"})}catch(e){}
+ TK[t.number]={url:c.toDataURL("image/png"),blob:blob,file:f};render()}
+async function saveTicket(t){var k=TK[t.number],m=$("tkMsg"+t.number);if(!k||!k.blob)return;
+ try{var l=document.createElement("a");l.href=URL.createObjectURL(k.blob);l.download="ticket-rasford-"+t.number+".png";document.body.appendChild(l);l.click();l.remove();m.className="form-msg ok";m.textContent="Ticket enregistré ✔ (voir vos téléchargements ou votre galerie). Sinon : appui long sur l'image."}
+ catch(e){m.className="form-msg err";m.textContent="Appuyez longuement sur l'image du ticket puis « Enregistrer l'image »."}}
+function render(){
+  var waiting=tickets.filter(function(t){return t.status==="waiting"}),serving=tickets.filter(function(t){return t.status==="serving"});
+  var active=tickets.filter(function(t){return t.status==="waiting"||t.status==="serving"});
+  var CL=!!$("bForm");
+  if(CL){
+  $("sWait").textContent=db?waiting.length:"–";
+  $("sNow").textContent=serving.length?"N° "+serving[0].number:"—";
+  $("sNext").textContent=db?"N° "+(tickets.reduce(function(m,t){return Math.max(m,t.number)},0)+1):"–";
+  var P=$("tkPanel"),mine=MYL.map(function(m){return tickets.filter(function(t){return t.number===m.number})[0]}).filter(Boolean).sort(function(x,y){return y.number-x.number});
+  var lv=mine.filter(function(t){return t.status==="waiting"||t.status==="serving"}),show=lv.length?lv:mine.slice(0,1);
+  P.innerHTML=show.map(function(t){
+    var isLive=t.status==="waiting"||t.status==="serving",ahead=active.filter(function(x){return x.number<t.number}),mins=ahead.reduce(function(s,x){return s+(x.duration||30)},0);
+    return '<div class="ticket" style="margin-bottom:18px"><div class="ticket-head"><div><div class="eyebrow">Votre ticket</div><div class="ticket-id" style="font-size:3rem">N° '+t.number+'</div></div><span class="ticket-status">'+ST[t.status]+'</span></div>'
+    +'<div class="ticket-row"><span>Client</span><span>'+esc(t.name||"")+'</span></div><div class="ticket-row"><span>Prestation</span><span>'+esc(t.service||"")+'</span></div>'
+    +(t.status==="serving"?'<div class="callbanner">🔔 C\'est votre tour ! Présentez-vous au barbier.</div>':(t.status==="waiting"&&ahead.length===0?'<div class="callbanner soft">Vous êtes le prochain : restez près du salon.</div>':""))
+    +(t.status==="waiting"?'<div class="ticket-row"><span>Devant vous</span><span>'+ahead.length+' personne(s)</span></div><div class="ticket-row"><span>Attente estimée</span><span>≈ '+mins+' min</span></div>':"")
+    +'<div class="ticket-row"><span>Paiement</span><span>'+(PAY[t.pay]||"")+'</span></div>'
+    +(isLive?'<p class="form-note">Présentez ce ticket à votre arrivée. L\'attente se met à jour toute seule.</p><div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">'
+    +(t.pay==="wave"&&WAVE_LINK?'<a class="btn btn-primary" target="_blank" rel="noopener" href="'+esc(WAVE_LINK)+'">Payer avec Wave</a>':"")
+    +'<button class="btn btn-ghost" type="button" data-act="cancel" data-n="'+t.number+'">Annuler ce ticket</button></div>':'<p class="form-note">Ce ticket est clos. Vous pouvez en prendre un nouveau avec le formulaire.</p>')+'</div>'+(isLive?imgBlock(t):"")}).join("")
+    +(lv.length?'<p class="form-note" style="text-align:center">Besoin d\'un ticket pour une autre personne ? Remplissez simplement le formulaire à nouveau.</p>':"");
+  mine.forEach(function(t){if(t.status==="serving"&&lastSt[t.number]&&lastSt[t.number]!=="serving")notifyTurn(t);lastSt[t.number]=t.status});
+  show.forEach(function(t){if((t.status==="waiting"||t.status==="serving")&&!TK[t.number])makeTicket(t)});
+  P.onclick=function(e){var b=e.target.closest("button");if(!b)return;var n=+b.dataset.n,t=mine.filter(function(x){return x.number===n})[0];if(!t)return;
+    if(b.dataset.act==="cancel")upd(n,{status:"cancelled"});else if(b.dataset.act==="save")saveTicket(t);
+    else if(b.dataset.act==="share"){var f=TK[n]&&TK[n].file;if(f)navigator.share({files:[f],title:"Ticket Rasford Barber N° "+n}).catch(function(){})}};
+  P.querySelectorAll('[data-act="share"]').forEach(function(b){var k=TK[+b.dataset.n],f=k&&k.file;if(f&&navigator.canShare&&navigator.canShare({files:[f]}))b.style.display=""});
+  if(mine.length)$("tkPlace").classList.add("hidden");else $("tkPlace").classList.remove("hidden");
+  $("bForm").style.display="";
   }
-
-  const savedTheme =
-    localStorage.getItem(THEME_KEY) ||
-    (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  applyTheme(savedTheme);
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-      applyTheme(next);
-      localStorage.setItem(THEME_KEY, next);
-    });
+  if(isOwner&&$("qList")){
+    $$("admin").style.display="";
+    var nxt=waiting[0],cb=$("callNext");
+    if(cb){cb.disabled=!nxt;cb.textContent=nxt?"📣 Appeler le suivant (N° "+nxt.number+(nxt.name?" · "+nxt.name:"")+")":"Aucun client en attente";cb.onclick=function(){if(nxt)upd(nxt.number,{status:"serving"})}}
+    var nums=tickets.map(function(x){return x.number});
+    if(qReady){if(seenN===null)seenN=nums.slice();else{if(nums.some(function(x){return seenN.indexOf(x)<0}))beep(2);seenN=nums.slice()}}
+    $("qList").innerHTML=active.length?active.map(function(t){var wn=waNum(t.phone),msg=encodeURIComponent("Bonjour "+(t.name||"")+", c'est votre tour chez Rasford Barber (ticket N° "+t.number+"). Présentez-vous au salon, merci !");
+      return '<div class="q'+(t.status==="serving"?' now':'')+'"><b>N° '+t.number+'</b><span class="grow">'+esc(t.name||"")+' · '+esc(t.service||"")+'<br><small>'+esc(t.phone||"")+' · '+(PAY[t.pay]||"")+(t.notes?' · '+esc(t.notes):'')+'</small></span>'
+      +(t.status==="waiting"?'<button data-a="serve" data-n="'+t.number+'">Appeler</button>':'<button data-a="done" data-n="'+t.number+'">Terminer</button>')
+      +(wn?'<a class="qa" href="tel:+'+wn+'" title="Téléphoner">📞</a><a class="qa" target="_blank" rel="noopener" href="https://wa.me/'+wn+'?text='+msg+'">WhatsApp</a>':'')
+      +(t.pay==="wave"?'<button data-a="paid" data-n="'+t.number+'">Wave reçu</button>':"")+'<button data-a="cancel" data-n="'+t.number+'">✕</button></div>'}).join(""):'<p style="color:var(--text-muted);margin:0">Aucun client en attente.</p>';
+    $("qList").onclick=function(e){var b=e.target.closest("button");if(!b)return;var m={serve:{status:"serving"},done:{status:"done"},paid:{pay:"wave_ok"},cancel:{status:"cancelled"}}[b.dataset.a];upd(b.dataset.n,m)};
   }
-
-  /* ---------- Menu mobile ---------- */
-  const burger = document.querySelector("[data-nav-burger]");
-  const navLinks = document.querySelector("[data-nav-links]");
-  if (burger && navLinks) {
-    burger.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-      burger.setAttribute("aria-expanded", isOpen);
-    });
-    navLinks.querySelectorAll("a").forEach((a) =>
-      a.addEventListener("click", () => navLinks.classList.remove("open"))
-    );
-  }
-
-  /* ---------- Compteurs animés ---------- */
-  const counters = document.querySelectorAll("[data-count]");
-  if (counters.length) {
-    const animateCounter = (el) => {
-      const target = parseFloat(el.getAttribute("data-count"));
-      const decimals = el.getAttribute("data-decimals") ? parseInt(el.getAttribute("data-decimals"), 10) : 0;
-      const suffix = el.getAttribute("data-suffix") || "";
-      const duration = 1400;
-      const start = performance.now();
-
-      function tick(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-        const value = target * eased;
-        el.textContent = value.toFixed(decimals) + suffix;
-        if (progress < 1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-    };
-
-    const counterObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            animateCounter(entry.target);
-            counterObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.5 }
-    );
-    counters.forEach((c) => counterObserver.observe(c));
-  }
-
-  /* ---------- Révélation au scroll ---------- */
-  const revealEls = document.querySelectorAll(".reveal");
-  if (revealEls.length) {
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("in");
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-    revealEls.forEach((el) => revealObserver.observe(el));
-  }
-
-  /* ---------- Année dans le footer ---------- */
-  const yearEl = document.querySelector("[data-year]");
-  if (yearEl) yearEl.textContent = new Date().getFullYear();
+}
+function upd(n,f){return updateDoc(doc(db,"queue","t"+pad(n)),f)}
+async function createTicket(d){
+  var n=await runTransaction(db,async function(tx){
+    var cref=doc(db,"meta","counter"),cs=await tx.get(cref),n=(cs.exists()?cs.data().n:0)+1,id="t"+pad(n);
+    tx.set(cref,{n:n});
+    tx.set(doc(db,"queue",id),{number:n,status:"waiting",duration:d.duration,service:d.service,pay:d.pay,uid:uid,created:serverTimestamp()});
+    tx.set(doc(db,"tickets",id),{number:n,name:d.name,phone:d.phone,service:d.service,price:d.price,duration:d.duration,notes:d.notes,pay:d.pay,uid:uid,created:serverTimestamp()});
+    return n});
+  MYL.push(Object.assign({number:n,status:"waiting",created:new Date().toISOString()},d));MYL=MYL.slice(-6);
+  try{localStorage.setItem("rb_mine_list",JSON.stringify(MYL))}catch(e){}
+  return n}
+if($("bForm"))$("bForm").onsubmit=async function(e){
+  e.preventDefault();var m=$("fMsg"),name=$("fName").value.trim(),phone=$("fPhone").value.trim(),si=$("fSvc").value;m.className="form-msg err";
+  if(name.length<2||phone.replace(/\D/g,"").length<8||si===""){m.textContent="Merci de renseigner votre nom, un téléphone valide et une prestation.";return}
+  if(!db){m.textContent="Service de tickets indisponible pour le moment. Réessayez dans un instant.";return}
+  if(busy)return;busy=true;$("fGo").disabled=true;m.className="form-msg ok";m.textContent="Création du ticket…";
+  var s=SERVICES[+si],pay=WAVE_LINK?document.querySelector('input[name="pay"]:checked').value:"place";
+  try{var n=await createTicket({name:name,phone:phone,service:s[1],price:s[2],duration:s[3],notes:$("fNote").value.trim(),pay:pay});
+    m.className="form-msg";m.textContent="";$("bForm").reset();render();
+    if(pay==="wave"&&WAVE_LINK)window.open(WAVE_LINK,"_blank","noopener")}
+  catch(x){m.className="form-msg err";m.textContent="Trop de demandes en même temps. Réessayez."}
+  busy=false;$("fGo").disabled=false};
+render();
+function rebuild(){tickets=rawQ.map(function(q){var b=MYL.filter(function(m){return m.number===q.number})[0]||{};return Object.assign({},b,admData[q.number]||{},q)}).sort(function(x,y){return x.number-y.number});render()}
+function setAdmin(on){
+  isOwner=on;$$("adBtn").style.display=on?"none":"";$$("adOut").style.display=on?"":"none";$$("adForm").style.display=on?"none":"";
+  if(unsubAdm){unsubAdm();unsubAdm=null}
+  if(on){$$("admin").style.display="";unsubAdm=onSnapshot(collection(db,"tickets"),function(s){admData={};s.docs.forEach(function(d){var x=d.data();admData[x.number]={name:x.name,phone:x.phone,price:x.price,notes:x.notes,service:x.service}});rebuild()},function(){})}
+  else{$$("admin").style.display="none";admData={};rebuild()}}
+$$("adBtn").onclick=function(){var f=$$("adForm");f.style.display=f.style.display==="none"?"":"none"};
+$$("adForm").onsubmit=function(e){e.preventDefault();var m=$("adMsg");m.className="form-msg";if(!auth){m.className="form-msg err";m.textContent="Firebase non configuré.";return}
+  signInWithEmailAndPassword(auth,$("adMail").value.trim(),$("adPass").value).then(function(){m.className="form-msg";$("adPass").value=""}).catch(function(){m.className="form-msg err";m.textContent="Email ou mot de passe incorrect."})};
+$$("adOut").onclick=function(){if(auth)signOut(auth)};
+(async function(){
+  var ok=firebaseConfig.apiKey&&firebaseConfig.apiKey.indexOf("VOTRE")!==0;
+  if(!ok){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Les tickets ne sont pas encore activés : renseignez la configuration Firebase (voir LISEZ-MOI).";render();return}
+  try{
+    var A=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),B=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),C=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    initializeApp=A.initializeApp;getFirestore=B.getFirestore;collection=B.collection;doc=B.doc;onSnapshot=B.onSnapshot;runTransaction=B.runTransaction;updateDoc=B.updateDoc;serverTimestamp=B.serverTimestamp;getAuth=C.getAuth;signInAnonymously=C.signInAnonymously;onAuthStateChanged=C.onAuthStateChanged;signInWithEmailAndPassword=C.signInWithEmailAndPassword;signOut=C.signOut;
+    var app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);
+    onAuthStateChanged(auth,function(u){
+      if(!u){signInAnonymously(auth).catch(function(){});return}
+      uid=u.uid;setAdmin(!u.isAnonymous&&(u.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase())});
+    onSnapshot(collection(db,"queue"),function(s){
+      rawQ=s.docs.map(function(d){var x=d.data();return{number:x.number,status:x.status,duration:x.duration,service:x.service,pay:x.pay}}).filter(function(x){return x.number});qReady=true;rebuild()},
+      function(){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Impossible de charger la file d'attente."});
+  }catch(e){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Erreur de configuration Firebase."}
 })();
-/* ==========================================================================
-   RASFORD BARBER — reservation.js
-   Source unique des prestations + logique de réservation avec ticket
-   ========================================================================== */
-
-(function () {
-  "use strict";
-
-  /* -----------------------------------------------------------------
-     CONFIG — modifie librement les prestations, durées et tarifs ici.
-     Tout le tableau des tarifs ET le menu du formulaire sont générés
-     automatiquement à partir de cette liste : une seule source à jour.
-  ----------------------------------------------------------------- */
-  const CURRENCY = "FCFA"; // ex: "FCFA", "€", "MAD"...
-  const SERVICES = [
-    { id: "coupe-classique", name: "Coupe classique",       price: 2000, duration: "30 min" },
-    { id: "coupe-degrade",   name: "Coupe dégradée / fade", price: 2500, duration: "40 min" },
-    { id: "taille-barbe",    name: "Taille de barbe",       price: 1500, duration: "20 min" },
-    { id: "coupe-barbe",     name: "Coupe + Barbe",         price: 3500, duration: "55 min" },
-    { id: "soin-visage",     name: "Soin du visage",        price: 2000, duration: "25 min" },
-    { id: "coloration",      name: "Coloration",            price: 3000, duration: "45 min" },
-  ];
-
-  /* ---------- Rendu du tableau des tarifs ---------- */
-  const priceTableBody = document.querySelector("[data-price-table]");
-  if (priceTableBody) {
-    priceTableBody.innerHTML = SERVICES.map(
-      (s) => `
-      <tr>
-        <td>${s.name}</td>
-        <td>${s.duration}</td>
-        <td class="amount">${s.price} ${CURRENCY}</td>
-      </tr>`
-    ).join("");
-  }
-
-  /* ---------- Rendu du menu déroulant du formulaire ---------- */
-  const serviceSelect = document.querySelector("[data-service-select]");
-  if (serviceSelect) {
-    serviceSelect.innerHTML =
-      `<option value="" disabled selected>Choisissez une prestation</option>` +
-      SERVICES.map(
-        (s) => `<option value="${s.id}">${s.name} — ${s.price} ${CURRENCY} (${s.duration})</option>`
-      ).join("");
-  }
-
-  /* ---------- Date minimum = aujourd'hui ---------- */
-  const dateInput = document.querySelector("[data-date-input]");
-  if (dateInput) {
-    dateInput.min = new Date().toISOString().split("T")[0];
-  }
-
-  /* ---------- Génération du numéro de ticket ---------- */
-  function generateTicketId() {
-    const now = new Date();
-    const stamp = now.toISOString().slice(2, 10).replace(/-/g, "");
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    return `RB-${stamp}-${rand}`;
-  }
-
-  /* ---------- Soumission du formulaire ---------- */
-  const form = document.querySelector("[data-booking-form]");
-  const ticketPanel = document.querySelector("[data-ticket-panel]");
-  const ticketPlaceholder = document.querySelector("[data-ticket-placeholder]");
-
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-
-      const name = form.querySelector("#full-name").value.trim();
-      const phone = form.querySelector("#phone").value.trim();
-      const serviceId = serviceSelect.value;
-      const date = dateInput.value;
-      const time = form.querySelector("#time").value;
-      const notes = form.querySelector("#notes").value.trim();
-
-      if (!name || !phone || !serviceId || !date || !time) {
-        return;
-      }
-
-      const service = SERVICES.find((s) => s.id === serviceId);
-      const ticketId = generateTicketId();
-
-      const reservation = {
-        ticketId,
-        name,
-        phone,
-        service: service.name,
-        price: service.price,
-        duration: service.duration,
-        date,
-        time,
-        notes,
-        createdAt: new Date().toISOString(),
-        status: "En attente de confirmation",
-      };
-
-      // Sauvegarde locale (visible par le salon depuis cet appareil / navigateur)
-      const stored = JSON.parse(localStorage.getItem("rasford_reservations") || "[]");
-      stored.push(reservation);
-      localStorage.setItem("rasford_reservations", JSON.stringify(stored));
-
-      renderTicket(reservation);
-      form.reset();
-    });
-  }
-
-  function formatDate(iso) {
-    const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  }
-
-  function renderTicket(r) {
-    if (!ticketPanel) return;
-    if (ticketPlaceholder) ticketPlaceholder.classList.add("hidden");
-
-    ticketPanel.innerHTML = `
-      <div class="ticket" data-ticket>
-        <div class="ticket-head">
-          <div>
-            <div class="eyebrow">Ticket de réservation</div>
-            <div class="ticket-id">${r.ticketId}</div>
-          </div>
-          <span class="ticket-status">${r.status}</span>
-        </div>
-        <div class="ticket-row"><span>Client</span><span>${escapeHtml(r.name)}</span></div>
-        <div class="ticket-row"><span>Téléphone</span><span>${escapeHtml(r.phone)}</span></div>
-        <div class="ticket-row"><span>Prestation</span><span>${r.service}</span></div>
-        <div class="ticket-row"><span>Durée estimée</span><span>${r.duration}</span></div>
-        <div class="ticket-row"><span>Date</span><span>${formatDate(r.date)}</span></div>
-        <div class="ticket-row"><span>Heure</span><span>${r.time}</span></div>
-        ${r.notes ? `<div class="ticket-row"><span>Note</span><span>${escapeHtml(r.notes)}</span></div>` : ""}
-        <div class="ticket-row" style="border-top:1px dashed var(--border);margin-top:10px;padding-top:14px;">
-          <span>Total</span><span style="font-family:var(--font-display);font-size:1.2rem;color:var(--gold);">${r.price} ${CURRENCY}</span>
-        </div>
-        <p class="form-note">Présentez ce ticket (écran ou impression) à votre arrivée au salon. Vous recevrez également une confirmation par téléphone.</p>
-        <div style="display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;">
-          <button class="btn btn-primary" type="button" data-print-ticket>Imprimer le ticket</button>
-          <button class="btn btn-ghost" type="button" data-new-ticket>Nouvelle réservation</button>
-        </div>
-      </div>
-    `;
-
-    ticketPanel.querySelector("[data-print-ticket]").addEventListener("click", () => window.print());
-    ticketPanel.querySelector("[data-new-ticket]").addEventListener("click", () => {
-      ticketPanel.innerHTML = "";
-      if (ticketPlaceholder) ticketPlaceholder.classList.remove("hidden");
-    });
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-  }
+}
 })();
-/* ==========================================================================
-   RASFORD BARBER — contact.js
-   Envoie le formulaire de contact au salon via Formspree (formspree.io).
-
-   ⚠️ ÉTAPE OBLIGATOIRE POUR QUE LE FORMULAIRE FONCTIONNE :
-   1. Va sur https://formspree.io et crée un compte gratuit avec l'email
-      du salon (contact@rasfordbarber.com).
-   2. Crée un nouveau formulaire ("+ New Form"), Formspree te donne une
-      URL du type : https://formspree.io/f/xxxxabcd
-   3. Colle cette URL ci-dessous à la place de "FORMSPREE_ENDPOINT".
-   Sans cette étape, le formulaire affichera un message d'erreur et
-   proposera d'envoyer par email classique à la place.
-   ========================================================================== */
-
-(function () {
-  "use strict";
-
-  const FORMSPREE_ENDPOINT = "FORMSPREE_ENDPOINT"; // <-- remplace par ton URL Formspree
-  const FALLBACK_EMAIL = "contact@rasfordbarber.com";
-
-  const form = document.querySelector("[data-contact-form]");
-  if (!form) return;
-
-  const msgBox = document.querySelector("[data-form-msg]");
-  const submitBtn = document.querySelector("[data-submit-btn]");
-
-  function showMessage(text, type) {
-    msgBox.textContent = text;
-    msgBox.className = "form-msg " + type;
-  }
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-
-    const name = form.querySelector("#c-name").value.trim();
-    const email = form.querySelector("#c-email").value.trim();
-    const phone = form.querySelector("#c-phone").value.trim();
-    const message = form.querySelector("#c-message").value.trim();
-
-    if (!name || !email || !message) {
-      showMessage("Merci de remplir tous les champs obligatoires.", "err");
-      return;
-    }
-
-    if (FORMSPREE_ENDPOINT === "FORMSPREE_ENDPOINT") {
-      // Formspree non configuré : on propose l'email classique en secours.
-      const subject = encodeURIComponent("Message depuis le site — " + name);
-      const body = encodeURIComponent(
-        `Nom : ${name}\nEmail : ${email}\nTéléphone : ${phone || "-"}\n\n${message}`
-      );
-      showMessage(
-        "Formulaire pas encore connecté (voir js/contact.js). Ouverture de votre messagerie en secours...",
-        "err"
-      );
-      window.location.href = `mailto:${FALLBACK_EMAIL}?subject=${subject}&body=${body}`;
-      return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Envoi en cours...";
-
-    try {
-      const response = await fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: new FormData(form),
-      });
-
-      if (response.ok) {
-        showMessage("Message envoyé ! Le salon vous répondra rapidement.", "ok");
-        form.reset();
-      } else {
-        showMessage("Une erreur est survenue. Réessayez ou appelez le salon directement.", "err");
-      }
-    } catch (err) {
-      showMessage("Connexion impossible. Vérifiez votre réseau et réessayez.", "err");
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Envoyer le message";
-    }
-  });
-})();ès
