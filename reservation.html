@@ -34,7 +34,7 @@
   </section>
 
   <section class="section-alt"><div class="container">
-  <div class="section-head reveal"><h2>Prendre un ticket</h2><p>Votre numéro est attribué dans l'ordre d'arrivée</p></div>
+  <div class="section-head reveal"><h2>Prendre un ticket</h2><p>Votre numéro est attribué dans l'ordre d'arrivée </p></div>
   <div class="stats" style="margin-bottom:32px"><div class="stat"><div class="stat-num" id="sWait">–</div><div class="stat-label">En attente</div></div><div class="stat"><div class="stat-num" id="sNow">–</div><div class="stat-label">En service</div></div><div class="stat"><div class="stat-num" id="sNext">–</div><div class="stat-label">Prochain ticket</div></div></div>
   <div class="booking-wrap">
     <form class="form-card" id="bForm" novalidate>
@@ -42,7 +42,7 @@
         <div class="field"><label for="fName">Nom complet</label><input id="fName" maxlength="40" placeholder="Ex : Karim Diallo"></div>
         <div class="field"><label for="fPhone">Téléphone</label><input id="fPhone" type="tel" maxlength="20" placeholder="Ex : 76 489 61 01"></div>
       </div>
-    
+      <div class="field"><label for="fSvc">Prestation</label><select id="fSvc"></select></div>
       <div class="field"><label for="fNote">Note pour le barbier (facultatif)</label><textarea id="fNote" rows="2" maxlength="120" placeholder="Précisions, modèle souhaité..."></textarea></div>
       <div class="field" id="payBox" style="display:none"><label>Paiement</label>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="payopt"><input type="radio" name="pay" value="place" checked> Sur place</label><label class="payopt"><input type="radio" name="pay" value="wave"> Wave</label></div></div>
