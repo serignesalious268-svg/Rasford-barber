@@ -355,7 +355,7 @@ footer{ background:var(--bg-alt); padding-top:0; }
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}.site-header{top:env(safe-area-inset-top,0px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
-.view[hidden]{display:none}.card img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:12px;margin-bottom:14px;display:block;background:var(--card)}
+.view[hidden]{display:none}.card img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:center 30%;image-rendering:auto;border-radius:12px;margin-bottom:14px;display:block;background:var(--card)}
 .q{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.q b{font-family:var(--font-display);font-size:1.4rem;color:var(--gold);min-width:56px}.q .grow{flex:1;min-width:160px}.q small{color:var(--text-muted)}
 .q button{font:inherit;font-size:.8rem;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}.q button:hover{border-color:var(--gold);color:var(--gold)}
 .payopt{display:flex!important;gap:8px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 14px;text-transform:none!important;letter-spacing:0!important;cursor:pointer}.payopt input{width:auto!important}
@@ -392,3 +392,27 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @keyframes callpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 .q.now{background:color-mix(in srgb,var(--gold) 12%,transparent);border-radius:10px;padding-left:10px;padding-right:10px}
 .qa{font-size:.8rem;padding:7px 12px;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none}.qa:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Photos des cartes : pleine largeur, collées au cadre, même hauteur pour toutes */
+.card > div:has(> img){margin:-28px -28px 22px;border-radius:calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;overflow:hidden}
+.card > div:has(> img) img{width:100%;height:auto;aspect-ratio:var(--card-img-ratio);object-fit:cover;object-position:center 35%;border-radius:0;margin:0;display:block}
+
+/* Cartes photos animées (ombre qui respire + relief au survol) */
+.grid-cards .card{animation:cardglow 4s ease-in-out infinite}
+.grid-cards .card:nth-child(2){animation-delay:1.3s}.grid-cards .card:nth-child(3){animation-delay:2.6s}
+@keyframes cardglow{0%,100%{box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 0 rgba(201,163,95,0)}50%{box-shadow:0 18px 46px rgba(0,0,0,.5),0 0 36px 2px rgba(201,163,95,.38)}}
+.grid-cards .card:hover{animation-play-state:paused;transform:translateY(-8px);box-shadow:0 24px 58px rgba(0,0,0,.55),0 0 48px 6px rgba(179,38,63,.5)}
+.card > div:has(> img) img{transition:transform .6s ease}.card:hover > div:has(> img) img{transform:scale(1.06)}
+/* Bouton WhatsApp flottant */
+.wa-float{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:12px;background:#25D366;color:#fff;border-radius:60px;padding:14px 24px 14px 16px;text-decoration:none;font-weight:700;font-size:1.1rem;box-shadow:0 10px 30px rgba(37,211,102,.45);animation:wapulse 2.2s ease-out infinite;transition:transform .25s}
+.wa-float svg{width:38px;height:38px;fill:#fff;flex:none}.wa-float:hover{transform:scale(1.07)}
+@keyframes wapulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.65),0 10px 30px rgba(37,211,102,.45)}70%{box-shadow:0 0 0 24px rgba(37,211,102,0),0 10px 30px rgba(37,211,102,.45)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0),0 10px 30px rgba(37,211,102,.45)}}
+@media(max-width:520px){.wa-float span{display:none}.wa-float{padding:16px}.wa-float svg{width:42px;height:42px}}
+/* Carte Google Maps */
+.mapbox{border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-card)}
+.mapbox iframe{width:100%;height:400px;border:0;display:block}
+.q button:disabled{opacity:.35;cursor:not-allowed}
+
+/* Taille du cadre des photos : 1/1 = carré (grand) · 4/5 = portrait (très grand) · 4/3 = paysage (petit) */
+:root{--card-img-ratio:1/1}
+.card:hover > div:has(> img) img{transform:scale(1.04)}

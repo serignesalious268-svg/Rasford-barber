@@ -14,7 +14,7 @@ const ADMIN_EMAIL="serignesaliou.268@gmail.com";
 
 (function(){
 var WAVE_LINK="";
-var SERVICES=[["coupe-classique","Coupe classique",2000,30],["coupe-degrade","Coupe dégradée / fade",2500,40],["taille-barbe","Taille de barbe",1500,20],["coupe-barbe","Coupe + Barbe",3500,55],["soin-visage","Soin du visage",2000,25],["coloration","Coloration",3000,45]];
+var DEFAULT_MIN=30; /* durée moyenne par client (minutes), sert à estimer l'attente */
 var HOURS=[["Lundi",9,20],["Mardi",9,20],["Mercredi",9,20],["Jeudi",9,20],["Vendredi",9,20],["Samedi",9,21],["Dimanche",9,20]];
 function hh(n){return String(n).padStart(2,"0")+":00"}
 /* Dakar = UTC (pas de changement d'heure) */
@@ -39,8 +39,6 @@ var nl=document.querySelector("[data-nav-links]"),bg=document.querySelector("[da
 bg.onclick=function(){bg.setAttribute("aria-expanded",nl.classList.toggle("open"))};
 document.querySelectorAll("[data-year]").forEach(function(e){e.textContent=new Date().getFullYear()});
 drawHours();setInterval(updHours,60000);
-(document.querySelector("[data-price-table]")||{}).innerHTML=SERVICES.map(function(s){return '<tr><td>'+s[1]+'</td><td>'+s[3]+' min</td><td class="amount">'+fmt(s[2])+'</td></tr>'}).join("");
-($("fSvc")||{}).innerHTML='<option value="" disabled selected>Choisissez une prestation</option>'+SERVICES.map(function(s,i){return '<option value="'+i+'">'+s[1]+' — '+fmt(s[2])+' ('+s[3]+' min)</option>'}).join("");
 if(WAVE_LINK&&$("payBox"))$("payBox").style.display="";
 
 function counters(v){v.querySelectorAll("[data-count]").forEach(function(el){if(el.dataset.done)return;el.dataset.done=1;var t=parseFloat(el.dataset.count),d=+(el.dataset.decimals||0),s=el.dataset.suffix||"",t0=performance.now();(function tick(n){var p=Math.min((n-t0)/1400,1);el.textContent=(t*(1-Math.pow(1-p,3))).toFixed(d)+s;if(p<1)requestAnimationFrame(tick)})(t0)})}
@@ -58,9 +56,9 @@ if($("bForm")||$$("adForm")){
 var initializeApp,getFirestore,collection,doc,onSnapshot,runTransaction,updateDoc,serverTimestamp,getAuth,signInAnonymously,onAuthStateChanged,signInWithEmailAndPassword,signOut;
 var db=null,auth=null,uid=null,isOwner=false,tickets=[],rawQ=[],admData={},MYL=[],busy=false,unsubAdm=null;
 try{MYL=JSON.parse(localStorage.getItem("rb_mine_list")||"[]");if(!Array.isArray(MYL))MYL=[];var old=JSON.parse(localStorage.getItem("rb_mine")||"null");if(old&&old.number&&!MYL.some(function(m){return m.number===old.number}))MYL.push(old)}catch(e){MYL=[]}
-var ST={waiting:"En attente",serving:"C'est votre tour",done:"Terminé",cancelled:"Annulé"};
+var ST={waiting:"En attente",serving:"C'est votre tour",done:"Terminé",cancelled:"Annulé",absent:"Absent"};
 var PAY={place:"Paiement sur place",wave:"Wave — à confirmer",wave_ok:"Wave payé ✔"};
-var TK={},lastSt={},qReady=false,seenN=null;
+var TK={},lastSt={},qReady=false,seenN=null,lastUpd=null;
 function waNum(p){var d=String(p||"").replace(/\D/g,"");if(d.length===9)d="221"+d;return d}
 function beep(n){try{var C=window.AudioContext||window.webkitAudioContext,c=new C(),k=0;(function b(){if(k++>=(n||3))return;var o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime);o.start();o.stop(c.currentTime+.25);setTimeout(b,400)})()}catch(e){}}
 function notifyTurn(t){try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,800])}catch(e){}beep(4);try{document.title="🔔 C'est votre tour ! — Rasford Barber"}catch(e){}}
@@ -79,7 +77,7 @@ async function makeTicket(t){TK[t.number]={};
  tx("VOTRE NUMÉRO",W/2,268,"34px "+D,"#a99f90","center");
  tx("N° "+t.number,W/2,450,(t.number>99?"190px ":"230px ")+D,"#f3ecdf","center");
  var d=new Date(t.created||Date.now()),ds=d.toLocaleDateString("fr-FR",{timeZone:"Africa/Dakar",day:"numeric",month:"long",year:"numeric"}),ts=d.toLocaleTimeString("fr-FR",{timeZone:"Africa/Dakar",hour:"2-digit",minute:"2-digit"});
- var rows=[["Client",t.name],["Prestation",t.service],["Durée",t.duration+" min"],["Date",ds+" · "+ts],["Paiement",PAY[t.pay]||""]],y=540;
+ var rows=[["Client",t.name],["Téléphone",t.phone],["Date",ds+" · "+ts],["Paiement",PAY[t.pay]||""]],y=540;
  g.strokeStyle="#3a312c";g.lineWidth=2;
  rows.forEach(function(r,i){g.beginPath();g.moveTo(60,y-42);g.lineTo(W-60,y-42);g.stroke();tx(r[0],60,y,"500 24px "+B,"#a99f90");var v=String(r[1]);if(v.length>26)v=v.slice(0,25)+"…";tx(v,W-60,y,"600 26px "+B,"#f3ecdf","right");y+=70});
  tx("Présentez ce ticket à votre arrivée.",W/2,y+34,"500 22px "+B,"#a99f90","center");
@@ -97,13 +95,14 @@ function render(){
   if(CL){
   $("sWait").textContent=db?waiting.length:"–";
   $("sNow").textContent=serving.length?"N° "+serving[0].number:"—";
-  $("sNext").textContent=db?"N° "+(tickets.reduce(function(m,t){return Math.max(m,t.number)},0)+1):"–";
+  $("sNext").textContent=db?(waiting.length?"N° "+waiting[0].number:"—"):"–";
+  var lt=$("liveTag");if(lt)lt.textContent=db&&lastUpd?"● En direct · mis à jour à "+lastUpd.toLocaleTimeString("fr-FR",{timeZone:"Africa/Dakar",hour:"2-digit",minute:"2-digit",second:"2-digit"}):"";
   var P=$("tkPanel"),mine=MYL.map(function(m){return tickets.filter(function(t){return t.number===m.number})[0]}).filter(Boolean).sort(function(x,y){return y.number-x.number});
   var lv=mine.filter(function(t){return t.status==="waiting"||t.status==="serving"}),show=lv.length?lv:mine.slice(0,1);
   P.innerHTML=show.map(function(t){
-    var isLive=t.status==="waiting"||t.status==="serving",ahead=active.filter(function(x){return x.number<t.number}),mins=ahead.reduce(function(s,x){return s+(x.duration||30)},0);
+    var isLive=t.status==="waiting"||t.status==="serving",ahead=active.filter(function(x){return x.number!==t.number&&(x.status==="serving"||x.number<t.number)}),mins=ahead.reduce(function(s,x){return s+(x.duration||DEFAULT_MIN)},0);
     return '<div class="ticket" style="margin-bottom:18px"><div class="ticket-head"><div><div class="eyebrow">Votre ticket</div><div class="ticket-id" style="font-size:3rem">N° '+t.number+'</div></div><span class="ticket-status">'+ST[t.status]+'</span></div>'
-    +'<div class="ticket-row"><span>Client</span><span>'+esc(t.name||"")+'</span></div><div class="ticket-row"><span>Prestation</span><span>'+esc(t.service||"")+'</span></div>'
+    +'<div class="ticket-row"><span>Client</span><span>'+esc(t.name||"")+'</span></div><div class="ticket-row"><span>Téléphone</span><span>'+esc(t.phone||"")+'</span></div>'
     +(t.status==="serving"?'<div class="callbanner">🔔 C\'est votre tour ! Présentez-vous au barbier.</div>':(t.status==="waiting"&&ahead.length===0?'<div class="callbanner soft">Vous êtes le prochain : restez près du salon.</div>':""))
     +(t.status==="waiting"?'<div class="ticket-row"><span>Devant vous</span><span>'+ahead.length+' personne(s)</span></div><div class="ticket-row"><span>Attente estimée</span><span>≈ '+mins+' min</span></div>':"")
     +'<div class="ticket-row"><span>Paiement</span><span>'+(PAY[t.pay]||"")+'</span></div>'
@@ -127,11 +126,11 @@ function render(){
     var nums=tickets.map(function(x){return x.number});
     if(qReady){if(seenN===null)seenN=nums.slice();else{if(nums.some(function(x){return seenN.indexOf(x)<0}))beep(2);seenN=nums.slice()}}
     $("qList").innerHTML=active.length?active.map(function(t){var wn=waNum(t.phone),msg=encodeURIComponent("Bonjour "+(t.name||"")+", c'est votre tour chez Rasford Barber (ticket N° "+t.number+"). Présentez-vous au salon, merci !");
-      return '<div class="q'+(t.status==="serving"?' now':'')+'"><b>N° '+t.number+'</b><span class="grow">'+esc(t.name||"")+' · '+esc(t.service||"")+'<br><small>'+esc(t.phone||"")+' · '+(PAY[t.pay]||"")+(t.notes?' · '+esc(t.notes):'')+'</small></span>'
-      +(t.status==="waiting"?'<button data-a="serve" data-n="'+t.number+'">Appeler</button>':'<button data-a="done" data-n="'+t.number+'">Terminer</button>')
+      return '<div class="q'+(t.status==="serving"?' now':'')+'"><b>N° '+t.number+'</b><span class="grow">'+esc(t.name||"")+'<br><small>📞 <b>'+esc(t.phone||"")+'</b> · '+(PAY[t.pay]||"")+(t.notes?' · '+esc(t.notes):'')+'</small></span>'
+      +(t.status==="waiting"?'<button data-a="serve" data-n="'+t.number+'"'+(nxt&&t.number===nxt.number?'':' disabled title="Appelez d\'abord le ticket précédent"')+'>Appeler</button>':'<button data-a="done" data-n="'+t.number+'">Terminer</button>')
       +(wn?'<a class="qa" href="tel:+'+wn+'" title="Téléphoner">📞</a><a class="qa" target="_blank" rel="noopener" href="https://wa.me/'+wn+'?text='+msg+'">WhatsApp</a>':'')
-      +(t.pay==="wave"?'<button data-a="paid" data-n="'+t.number+'">Wave reçu</button>':"")+'<button data-a="cancel" data-n="'+t.number+'">✕</button></div>'}).join(""):'<p style="color:var(--text-muted);margin:0">Aucun client en attente.</p>';
-    $("qList").onclick=function(e){var b=e.target.closest("button");if(!b)return;var m={serve:{status:"serving"},done:{status:"done"},paid:{pay:"wave_ok"},cancel:{status:"cancelled"}}[b.dataset.a];upd(b.dataset.n,m)};
+      +(t.pay==="wave"?'<button data-a="paid" data-n="'+t.number+'">Wave reçu</button>':"")+'<button data-a="absent" data-n="'+t.number+'">Absent</button><button data-a="cancel" data-n="'+t.number+'">✕</button></div>'}).join(""):'<p style="color:var(--text-muted);margin:0">Aucun client en attente.</p>';
+    $("qList").onclick=function(e){var b=e.target.closest("button");if(!b)return;var m={serve:{status:"serving"},done:{status:"done"},paid:{pay:"wave_ok"},cancel:{status:"cancelled"},absent:{status:"absent"}}[b.dataset.a];upd(b.dataset.n,m)};
   }
 }
 function upd(n,f){return updateDoc(doc(db,"queue","t"+pad(n)),f)}
@@ -139,19 +138,19 @@ async function createTicket(d){
   var n=await runTransaction(db,async function(tx){
     var cref=doc(db,"meta","counter"),cs=await tx.get(cref),n=(cs.exists()?cs.data().n:0)+1,id="t"+pad(n);
     tx.set(cref,{n:n});
-    tx.set(doc(db,"queue",id),{number:n,status:"waiting",duration:d.duration,service:d.service,pay:d.pay,uid:uid,created:serverTimestamp()});
-    tx.set(doc(db,"tickets",id),{number:n,name:d.name,phone:d.phone,service:d.service,price:d.price,duration:d.duration,notes:d.notes,pay:d.pay,uid:uid,created:serverTimestamp()});
+    tx.set(doc(db,"queue",id),{number:n,status:"waiting",duration:d.duration,pay:d.pay,uid:uid,created:serverTimestamp()});
+    tx.set(doc(db,"tickets",id),{number:n,name:d.name,phone:d.phone,duration:d.duration,notes:d.notes,pay:d.pay,uid:uid,created:serverTimestamp()});
     return n});
   MYL.push(Object.assign({number:n,status:"waiting",created:new Date().toISOString()},d));MYL=MYL.slice(-6);
   try{localStorage.setItem("rb_mine_list",JSON.stringify(MYL))}catch(e){}
   return n}
 if($("bForm"))$("bForm").onsubmit=async function(e){
-  e.preventDefault();var m=$("fMsg"),name=$("fName").value.trim(),phone=$("fPhone").value.trim(),si=$("fSvc").value;m.className="form-msg err";
-  if(name.length<2||phone.replace(/\D/g,"").length<8||si===""){m.textContent="Merci de renseigner votre nom, un téléphone valide et une prestation.";return}
+  e.preventDefault();var m=$("fMsg"),name=$("fName").value.trim(),phone=$("fPhone").value.trim();m.className="form-msg err";
+  if(name.length<2||phone.replace(/\D/g,"").length<8){m.textContent="Merci de renseigner votre nom et un numéro de téléphone valide.";return}
   if(!db){m.textContent="Service de tickets indisponible pour le moment. Réessayez dans un instant.";return}
   if(busy)return;busy=true;$("fGo").disabled=true;m.className="form-msg ok";m.textContent="Création du ticket…";
-  var s=SERVICES[+si],pay=WAVE_LINK?document.querySelector('input[name="pay"]:checked').value:"place";
-  try{var n=await createTicket({name:name,phone:phone,service:s[1],price:s[2],duration:s[3],notes:$("fNote").value.trim(),pay:pay});
+  var pay=WAVE_LINK?document.querySelector('input[name="pay"]:checked').value:"place";
+  try{var n=await createTicket({name:name,phone:phone,duration:DEFAULT_MIN,notes:$("fNote").value.trim(),pay:pay});
     m.className="form-msg";m.textContent="";$("bForm").reset();render();
     if(pay==="wave"&&WAVE_LINK)window.open(WAVE_LINK,"_blank","noopener")}
   catch(x){m.className="form-msg err";m.textContent="Trop de demandes en même temps. Réessayez."}
@@ -178,7 +177,7 @@ $$("adOut").onclick=function(){if(auth)signOut(auth)};
       if(!u){signInAnonymously(auth).catch(function(){});return}
       uid=u.uid;setAdmin(!u.isAnonymous&&(u.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase())});
     onSnapshot(collection(db,"queue"),function(s){
-      rawQ=s.docs.map(function(d){var x=d.data();return{number:x.number,status:x.status,duration:x.duration,service:x.service,pay:x.pay}}).filter(function(x){return x.number});qReady=true;rebuild()},
+      rawQ=s.docs.map(function(d){var x=d.data();return{number:x.number,status:x.status,duration:x.duration,pay:x.pay}}).filter(function(x){return x.number});qReady=true;lastUpd=new Date();rebuild()},
       function(){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Impossible de charger la file d'attente."});
   }catch(e){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Erreur de configuration Firebase."}
 })();
