@@ -108,12 +108,12 @@ function render(){
     +'<div class="ticket-row"><span>Paiement</span><span>'+(PAY[t.pay]||"")+'</span></div>'
     +(isLive?'<p class="form-note">Présentez ce ticket à votre arrivée. L\'attente se met à jour toute seule.</p><div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">'
     +(t.pay==="wave"&&WAVE_LINK?'<a class="btn btn-primary" target="_blank" rel="noopener" href="'+esc(WAVE_LINK)+'">Payer avec Wave</a>':"")
-    +'<button class="btn btn-ghost" type="button" data-act="cancel" data-n="'+t.number+'">Annuler ce ticket</button></div>':'<p class="form-note">Ce ticket est clos. Vous pouvez en prendre un nouveau avec le formulaire.</p>')+'</div>'+(isLive?imgBlock(t):"")}).join("")
+    +(t.confirmed?'<span class="confirmed-tag">✔ Présence confirmée · paiement sur place</span>':'<button class="btn btn-primary" type="button" data-act="confirm" data-n="'+t.number+'">✔ Confirmer sur place</button>')+'<button class="btn btn-ghost" type="button" data-act="cancel" data-n="'+t.number+'">✕ Annuler</button></div>':'<p class="form-note">Ce ticket est clos. Vous pouvez en prendre un nouveau avec le formulaire.</p>')+'</div>'+(isLive?imgBlock(t):"")}).join("")
     +(lv.length?'<p class="form-note" style="text-align:center">Besoin d\'un ticket pour une autre personne ? Remplissez simplement le formulaire à nouveau.</p>':"");
   mine.forEach(function(t){if(t.status==="serving"&&lastSt[t.number]&&lastSt[t.number]!=="serving")notifyTurn(t);lastSt[t.number]=t.status});
   show.forEach(function(t){if((t.status==="waiting"||t.status==="serving")&&!TK[t.number])makeTicket(t)});
   P.onclick=function(e){var b=e.target.closest("button");if(!b)return;var n=+b.dataset.n,t=mine.filter(function(x){return x.number===n})[0];if(!t)return;
-    if(b.dataset.act==="cancel")upd(n,{status:"cancelled"});else if(b.dataset.act==="save")saveTicket(t);
+    if(b.dataset.act==="cancel"){if(confirm("Annuler ce ticket ?"))upd(n,{status:"cancelled"})}else if(b.dataset.act==="confirm"){b.disabled=true;upd(n,{confirmed:true})}else if(b.dataset.act==="save")saveTicket(t);
     else if(b.dataset.act==="share"){var f=TK[n]&&TK[n].file;if(f)navigator.share({files:[f],title:"Ticket Rasford Barber N° "+n}).catch(function(){})}};
   P.querySelectorAll('[data-act="share"]').forEach(function(b){var k=TK[+b.dataset.n],f=k&&k.file;if(f&&navigator.canShare&&navigator.canShare({files:[f]}))b.style.display=""});
   if(mine.length)$("tkPlace").classList.add("hidden");else $("tkPlace").classList.remove("hidden");
@@ -126,7 +126,7 @@ function render(){
     var nums=tickets.map(function(x){return x.number});
     if(qReady){if(seenN===null)seenN=nums.slice();else{if(nums.some(function(x){return seenN.indexOf(x)<0}))beep(2);seenN=nums.slice()}}
     $("qList").innerHTML=active.length?active.map(function(t){var wn=waNum(t.phone),msg=encodeURIComponent("Bonjour "+(t.name||"")+", c'est votre tour chez Rasford Barber (ticket N° "+t.number+"). Présentez-vous au salon, merci !");
-      return '<div class="q'+(t.status==="serving"?' now':'')+'"><b>N° '+t.number+'</b><span class="grow">'+esc(t.name||"")+'<br><small>📞 <b>'+esc(t.phone||"")+'</b> · '+(PAY[t.pay]||"")+(t.notes?' · '+esc(t.notes):'')+'</small></span>'
+      return '<div class="q'+(t.status==="serving"?' now':'')+'"><b>N° '+t.number+'</b><span class="grow">'+esc(t.name||"")+'<br><small>📞 <b>'+esc(t.phone||"")+'</b> · '+(PAY[t.pay]||"")+(t.confirmed?' · <span class="ok-tag">✔ sur place</span>':' · <span class="wait-tag">à confirmer</span>')+(t.notes?' · '+esc(t.notes):'')+'</small></span>'
       +(t.status==="waiting"?'<button data-a="serve" data-n="'+t.number+'"'+(nxt&&t.number===nxt.number?'':' disabled title="Appelez d\'abord le ticket précédent"')+'>Appeler</button>':'<button data-a="done" data-n="'+t.number+'">Terminer</button>')
       +(wn?'<a class="qa" href="tel:+'+wn+'" title="Téléphoner">📞</a><a class="qa" target="_blank" rel="noopener" href="https://wa.me/'+wn+'?text='+msg+'">WhatsApp</a>':'')
       +(t.pay==="wave"?'<button data-a="paid" data-n="'+t.number+'">Wave reçu</button>':"")+'<button data-a="absent" data-n="'+t.number+'">Absent</button><button data-a="cancel" data-n="'+t.number+'">✕</button></div>'}).join(""):'<p style="color:var(--text-muted);margin:0">Aucun client en attente.</p>';
@@ -177,7 +177,7 @@ $$("adOut").onclick=function(){if(auth)signOut(auth)};
       if(!u){signInAnonymously(auth).catch(function(){});return}
       uid=u.uid;setAdmin(!u.isAnonymous&&(u.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase())});
     onSnapshot(collection(db,"queue"),function(s){
-      rawQ=s.docs.map(function(d){var x=d.data();return{number:x.number,status:x.status,duration:x.duration,pay:x.pay}}).filter(function(x){return x.number});qReady=true;lastUpd=new Date();rebuild()},
+      rawQ=s.docs.map(function(d){var x=d.data();return{number:x.number,status:x.status,duration:x.duration,pay:x.pay,confirmed:!!x.confirmed}}).filter(function(x){return x.number});qReady=true;lastUpd=new Date();rebuild()},
       function(){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Impossible de charger la file d'attente."});
   }catch(e){$$("fMsg").className="form-msg err";$$("fMsg").textContent="Erreur de configuration Firebase."}
 })();
