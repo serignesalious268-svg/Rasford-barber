@@ -15,10 +15,11 @@ const ADMIN_EMAIL="serignesaliou.268@gmail.com";
 (function(){
 var WAVE_LINK="";
 var DEFAULT_MIN=30; /* durée moyenne par client (minutes), sert à estimer l'attente */
-var HOURS=[["Lundi",9,20],["Mardi",9,20],["Mercredi",9,20],["Jeudi",9,20],["Vendredi",9,20],["Samedi",9,21],["Dimanche",9,20]];
-function hh(n){return String(n).padStart(2,"0")+":00"}
+var HOURS=[["Lundi",9,25],["Mardi",9,25],["Mercredi",9,25],["Jeudi",9,25],["Vendredi",9,25],["Samedi",9,25],["Dimanche",9,25]]; /* 25 = 01:00 le lendemain matin */
+function hh(n){return String(n%24).padStart(2,"0")+":00"}
 /* Dakar = UTC (pas de changement d'heure) */
-function hoursStatus(){var d=new Date(),i=(d.getUTCDay()+6)%7,h=d.getUTCHours()+d.getUTCMinutes()/60,t=HOURS[i];
+function hoursStatus(){var d=new Date(),i=(d.getUTCDay()+6)%7,h=d.getUTCHours()+d.getUTCMinutes()/60,t=HOURS[i],pv=HOURS[(i+6)%7];
+ if(pv[2]>24&&h<pv[2]-24)return["open","Ouvert maintenant · ferme à "+hh(pv[2])];
  if(h>=t[1]&&h<t[2])return["open","Ouvert maintenant · ferme à "+hh(t[2])];
  if(h<t[1])return["closed","Fermé · ouvre à "+hh(t[1])];
  return["closed","Fermé · ouvre demain à "+hh(HOURS[(i+1)%7][1])]}
@@ -113,7 +114,7 @@ function render(){
   mine.forEach(function(t){if(t.status==="serving"&&lastSt[t.number]&&lastSt[t.number]!=="serving")notifyTurn(t);lastSt[t.number]=t.status});
   show.forEach(function(t){if((t.status==="waiting"||t.status==="serving")&&!TK[t.number])makeTicket(t)});
   P.onclick=function(e){var b=e.target.closest("button");if(!b)return;var n=+b.dataset.n,t=mine.filter(function(x){return x.number===n})[0];if(!t)return;
-    if(b.dataset.act==="cancel"){if(confirm("Annuler ce ticket ?"))upd(n,{status:"cancelled"})}else if(b.dataset.act==="confirm"){b.disabled=true;upd(n,{confirmed:true})}else if(b.dataset.act==="save")saveTicket(t);
+    if(b.dataset.act==="cancel"){if(confirm("Annuler ce ticket ?"))upd(n,{status:"cancelled"}).catch(failMsg)}else if(b.dataset.act==="confirm"){b.disabled=true;confirmTicket(n,b)}else if(b.dataset.act==="save")saveTicket(t);
     else if(b.dataset.act==="share"){var f=TK[n]&&TK[n].file;if(f)navigator.share({files:[f],title:"Ticket Rasford Barber N° "+n}).catch(function(){})}};
   P.querySelectorAll('[data-act="share"]').forEach(function(b){var k=TK[+b.dataset.n],f=k&&k.file;if(f&&navigator.canShare&&navigator.canShare({files:[f]}))b.style.display=""});
   if(mine.length)$("tkPlace").classList.add("hidden");else $("tkPlace").classList.remove("hidden");
@@ -134,6 +135,8 @@ function render(){
   }
 }
 function upd(n,f){return updateDoc(doc(db,"queue","t"+pad(n)),f)}
+function failMsg(e){alert(e&&e.code==="permission-denied"?"Action refusée par Firebase. Republiez les règles (fichier firestore.rules) dans Firebase > Firestore > Règles, puis réessayez.":"Impossible pour le moment. Vérifiez votre connexion et réessayez.")}
+function confirmTicket(n,btn){upd(n,{confirmed:true}).then(function(){var m=MYL.filter(function(x){return x.number===n})[0];if(m){m.confirmed=true;try{localStorage.setItem("rb_mine_list",JSON.stringify(MYL))}catch(e){}}rebuild()}).catch(function(e){if(btn)btn.disabled=false;failMsg(e)})}
 async function createTicket(d){
   var n=await runTransaction(db,async function(tx){
     var cref=doc(db,"meta","counter"),cs=await tx.get(cref),n=(cs.exists()?cs.data().n:0)+1,id="t"+pad(n);
@@ -156,7 +159,7 @@ if($("bForm"))$("bForm").onsubmit=async function(e){
   catch(x){m.className="form-msg err";m.textContent="Trop de demandes en même temps. Réessayez."}
   busy=false;$("fGo").disabled=false};
 render();
-function rebuild(){tickets=rawQ.map(function(q){var b=MYL.filter(function(m){return m.number===q.number})[0]||{};return Object.assign({},b,admData[q.number]||{},q)}).sort(function(x,y){return x.number-y.number});render()}
+function rebuild(){tickets=rawQ.map(function(q){var b=MYL.filter(function(m){return m.number===q.number})[0]||{};var x=Object.assign({},b,admData[q.number]||{},q);if(b.confirmed)x.confirmed=true;return x}).sort(function(x,y){return x.number-y.number});render()}
 function setAdmin(on){
   isOwner=on;$$("adBtn").style.display=on?"none":"";$$("adOut").style.display=on?"":"none";$$("adForm").style.display=on?"none":"";
   if(unsubAdm){unsubAdm();unsubAdm=null}

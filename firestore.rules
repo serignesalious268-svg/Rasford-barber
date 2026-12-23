@@ -28,8 +28,13 @@ service cloud.firestore {
       // le salon change tout ; le client peut seulement annuler SON ticket
       allow update: if isAdmin() || (request.auth != null
         && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status == 'cancelled');
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'cancelled')
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed'])
+            && request.resource.data.confirmed == true)
+        ));
       allow delete: if isAdmin();
     }
 
